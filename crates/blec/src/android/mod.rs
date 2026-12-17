@@ -306,8 +306,17 @@ impl btleplug::api::Central for Adapter {
             .ok_or(btleplug::Error::DeviceNotFound)
     }
 
-    async fn add_peripheral(&self, _address: &PeripheralId) -> Result<Self::Peripheral> {
-        Err(btleplug::Error::NotSupported("add_peripheral".to_string()))
+    /// `getRemoteDevice` answers for any address, so a bonded device that does
+    /// not advertise (android keeps a link to it) can still be connected.
+    async fn add_peripheral(&self, id: &PeripheralId) -> Result<Self::Peripheral> {
+        self.retrieve_peripherals(btleplug::api::RetrievePeripheralsOptions {
+            identifiers: Some(vec![id.clone()]),
+            services: None,
+        })
+        .await?
+        .into_iter()
+        .next()
+        .ok_or(btleplug::Error::DeviceNotFound)
     }
 
     async fn adapter_info(&self) -> Result<String> {
