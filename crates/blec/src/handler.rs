@@ -32,9 +32,8 @@ use btleplug::platform::{Adapter, Manager, Peripheral};
 mod tests;
 
 /// The backend's id for the device at `address`, for
-/// [`Central::add_peripheral`]. Only WinRT (and the mock) derive ids from
-/// addresses; BlueZ uses D-Bus paths, CoreBluetooth random UUIDs, and the
-/// android backend cannot add peripherals at all.
+/// [`Central::add_peripheral`]. WinRT, android (and the mock) derive ids from
+/// addresses; BlueZ uses D-Bus paths and CoreBluetooth random UUIDs.
 fn peripheral_id_from_address(address: BDAddr) -> Option<PeripheralId> {
     #[cfg(any(test, feature = "mock"))]
     {
@@ -44,7 +43,12 @@ fn peripheral_id_from_address(address: BDAddr) -> Option<PeripheralId> {
     {
         Some(PeripheralId::from(address))
     }
-    #[cfg(not(any(target_os = "windows", test, feature = "mock")))]
+    #[cfg(all(target_os = "android", not(any(test, feature = "mock"))))]
+    {
+        // droidplug's PeripheralId wraps the MAC but has no public constructor
+        serde_json::from_value(serde_json::Value::String(address.to_string())).ok()
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "android", test, feature = "mock")))]
     {
         let _ = address;
         None
