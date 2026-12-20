@@ -374,6 +374,7 @@ class Peripheral(
             this@Peripheral.processWriteQueue()
         }
 
+        // Android 13 and upper
         override fun onCharacteristicRead(
             gatt: BluetoothGatt,
             characteristic: BluetoothGattCharacteristic,
@@ -412,6 +413,18 @@ class Peripheral(
                     })"
                 )
             }
+        }
+
+        // Android 12 and below
+        @Suppress("OVERRIDE_DEPRECATION")
+        override fun onCharacteristicRead(
+            gatt: BluetoothGatt,
+            characteristic: BluetoothGattCharacteristic,
+            status: Int
+        ) {
+            @Suppress("DEPRECATION")
+            val value = characteristic.value ?: ByteArray(0)
+            onCharacteristicRead(gatt, characteristic, value, status)
         }
 
         override fun onDescriptorWrite(
